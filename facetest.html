@@ -1,0 +1,111 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Face login test</title>
+<style>body{font-family:Arial,sans-serif;background:#F4EDE3;color:#411517;text-align:center;margin:0;padding:14px}
+h2{margin:6px 0}.stage{position:relative;width:min(92vw,480px);aspect-ratio:4/3;margin:8px auto;border-radius:18px;overflow:hidden;background:#000}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.oval{position:absolute;left:50%;top:50%;width:46%;height:78%;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.oval.hold{border-color:#CFFF00}.oval.bad{border-color:#e11}
+#ins{position:absolute;top:8px;left:8px;right:8px;background:#fff;border-radius:12px;padding:10px;font-weight:700;font-size:20px}#ins.on{background:#CFFF00}
+#fb{margin:8px auto;max-width:480px;border-radius:12px;padding:10px;font-weight:700;font-size:17px;min-height:22px}#fb.ok{background:#d6f5d6;color:#146c14}#fb.bad{background:#fde0e0;color:#a11}
+#bar{height:10px;background:#e2d6c6;border-radius:6px;max-width:480px;margin:6px auto;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#FF5900}
+button{background:#FF5900;color:#fff;border:0;border-radius:14px;padding:16px 28px;font-size:20px;font-weight:700;cursor:pointer;margin:8px}
+#prog{font-size:14px}</style></head><body>
+<h2 id="t">&#128247; Face login test</h2><div id="prog"></div>
+<div class="stage" id="stage" style="display:none"><video id="v" autoplay muted playsinline></video><div class="oval" id="ov"></div><div id="ins"></div></div>
+<div id="bar" style="display:none"><i id="bi"></i></div><div id="fb"></div><div id="msg"></div><button id="go" style="display:none"></button>
+<script type="module">
+const S={"en": {"fsIntro": "Face login test. Do exactly what the app asks, only AFTER it asks. Press and hold the button until the circle is full.", "fsOffline": "Offline", "fsUp": "Upcoming session", "fsStart": "Start session", "fsTap": "Tap Start session", "fsReady": "Look at the camera and wait...", "fsL": "Turn your head LEFT", "fsR": "Turn your head RIGHT", "fsS": "Smile", "fsB": "Blink", "bL": "Left", "bR": "Right", "bS": "Smile", "bB": "Blink", "e_early": "You moved BEFORE the app asked. The app sees this as a fake check. Wait for the instruction.", "e_wrong": "Wrong movement. Read the instruction: left is left, right is right.", "e_slow": "Too slow. Do the movement within 5 seconds.", "e_fast": "Too fast. Hold the position until the circle is full so the app can capture your face.", "fsOk": "Correct!", "fsPrac": "Practice (with help)", "fsPrDone": "Practice finished. In the real test there is no help.", "fsGo": "Start the test", "fsPass": "Test passed! Your suspension can now be lifted.", "fsFail": "Not passed. The suspension stays. Try again.", "fsAgain": "Try again", "fsHow": "Press and hold the button for the movement", "fsSave": "Saving result...", "fsNext": "Next: face login test", "fsStep": "Step", "fsFace": "Face not visible. Look at the camera, one face only.", "fsCal": "Look straight at the camera with a neutral face...", "fsLoad": "Loading face check...", "fsStartB": "Allow camera & start practice", "fsClose": "You can close this window and go back to the dashboard.", "fsBlinkT": "Blink", "fsLoadErr": "Could not load the face check. Check your internet connection.", "score": "Score"}, "ar": {"fsIntro": "اختبار تسجيل الدخول بالوجه. افعل بالضبط ما يطلبه التطبيق، فقط بعد أن يطلبه. اضغط مع الاستمرار على الزر حتى تكتمل الدائرة.", "fsOffline": "غير متصل", "fsUp": "الجلسة القادمة", "fsStart": "ابدأ الجلسة", "fsTap": "اضغط ابدأ الجلسة", "fsReady": "انظر إلى الكاميرا وانتظر...", "fsL": "أدر رأسك إلى اليسار", "fsR": "أدر رأسك إلى اليمين", "fsS": "ابتسم", "fsB": "أغمض عينيك", "bL": "يسار", "bR": "يمين", "bS": "ابتسام", "bB": "رمش", "e_early": "تحركت قبل أن يطلب التطبيق. يعتبر التطبيق ذلك فحصاً مزيفاً. انتظر التعليمات.", "e_wrong": "حركة خاطئة. اقرأ التعليمات: اليسار يسار واليمين يمين.", "e_slow": "بطيء جداً. نفّذ الحركة خلال 5 ثوانٍ.", "e_fast": "سريع جداً. ثبّت وضعك حتى تكتمل الدائرة ليلتقط التطبيق وجهك.", "fsOk": "صحيح!", "fsPrac": "تدريب (مع مساعدة)", "fsPrDone": "انتهى التدريب. في الاختبار الحقيقي لا توجد مساعدة.", "fsGo": "ابدأ الاختبار", "fsPass": "نجحت في الاختبار! يمكن الآن رفع الإيقاف.", "fsFail": "لم تنجح. يبقى الإيقاف. حاول مرة أخرى.", "fsAgain": "حاول مرة أخرى", "fsHow": "اضغط مع الاستمرار على زر الحركة", "fsSave": "جارٍ حفظ النتيجة...", "fsNext": "التالي: اختبار الدخول بالوجه", "fsStep": "الخطوة", "fsFace": "الوجه غير ظاهر. انظر إلى الكاميرا، وجه واحد فقط.", "fsCal": "انظر مباشرة إلى الكاميرا بوجه محايد...", "fsLoad": "جارٍ تحميل فحص الوجه...", "fsStartB": "اسمح بالكاميرا وابدأ التدريب", "fsClose": "يمكنك إغلاق هذه النافذة والعودة إلى لوحة التحكم.", "fsLoadErr": "تعذر تحميل فحص الوجه. تحقق من الإنترنت."}, "hi": {"fsIntro": "फेस लॉगिन टेस्ट। ऐप जो कहे वही करें, और केवल कहने के बाद। सर्कल भरने तक बटन दबाए रखें।", "fsOffline": "ऑफलाइन", "fsUp": "आने वाला सेशन", "fsStart": "सेशन शुरू करें", "fsTap": "सेशन शुरू करें दबाएं", "fsReady": "कैमरे की ओर देखें और रुकें...", "fsL": "सिर बाईं ओर घुमाएं", "fsR": "सिर दाईं ओर घुमाएं", "fsS": "मुस्कुराएं", "fsB": "पलक झपकाएं", "bL": "बाएं", "bR": "दाएं", "bS": "मुस्कान", "bB": "पलक", "e_early": "ऐप के कहने से पहले आपने हरकत की। ऐप इसे नकली चेक मानता है। निर्देश का इंतज़ार करें।", "e_wrong": "गलत हरकत। निर्देश पढ़ें: बाएं मतलब बाएं, दाएं मतलब दाएं।", "e_slow": "बहुत धीमा। 5 सेकंड में हरकत करें।", "e_fast": "बहुत तेज़। सर्कल भरने तक स्थिति बनाए रखें ताकि ऐप आपका चेहरा कैप्चर कर सके।", "fsOk": "सही!", "fsPrac": "अभ्यास (मदद के साथ)", "fsPrDone": "अभ्यास पूरा। असली टेस्ट में मदद नहीं मिलेगी।", "fsGo": "टेस्ट शुरू करें", "fsPass": "टेस्ट पास! अब आपका सस्पेंशन हटाया जा सकता है।", "fsFail": "पास नहीं हुए। सस्पेंशन रहेगा। फिर कोशिश करें।", "fsAgain": "फिर कोशिश करें", "fsHow": "हरकत के बटन को दबाए रखें", "fsSave": "नतीजा सेव हो रहा है...", "fsNext": "अगला: फेस लॉगिन टेस्ट", "fsStep": "चरण", "fsFace": "चेहरा नहीं दिख रहा। कैमरे की ओर देखें, केवल एक चेहरा।", "fsCal": "सीधे कैमरे की ओर सामान्य चेहरे के साथ देखें...", "fsLoad": "फेस चेक लोड हो रहा है...", "fsStartB": "कैमरा अनुमति दें और अभ्यास शुरू करें", "fsClose": "आप यह विंडो बंद करके डैशबोर्ड पर लौट सकते हैं।", "fsLoadErr": "फेस चेक लोड नहीं हुआ। इंटरनेट जांचें।"}, "ur": {"fsIntro": "فیس لاگ ان ٹیسٹ۔ ایپ جو کہے وہی کریں، اور صرف کہنے کے بعد۔ دائرہ بھرنے تک بٹن دبائے رکھیں۔", "fsOffline": "آف لائن", "fsUp": "آنے والا سیشن", "fsStart": "سیشن شروع کریں", "fsTap": "سیشن شروع کریں دبائیں", "fsReady": "کیمرے کی طرف دیکھیں اور رکیں...", "fsL": "سر بائیں طرف موڑیں", "fsR": "سر دائیں طرف موڑیں", "fsS": "مسکرائیں", "fsB": "پلک جھپکیں", "bL": "بائیں", "bR": "دائیں", "bS": "مسکراہٹ", "bB": "پلک", "e_early": "ایپ کے کہنے سے پہلے آپ نے حرکت کی۔ ایپ اسے جعلی چیک سمجھتی ہے۔ ہدایت کا انتظار کریں۔", "e_wrong": "غلط حرکت۔ ہدایت پڑھیں: بائیں مطلب بائیں، دائیں مطلب دائیں۔", "e_slow": "بہت سست۔ 5 سیکنڈ میں حرکت کریں۔", "e_fast": "بہت تیز۔ دائرہ بھرنے تک پوزیشن رکھیں تاکہ ایپ آپ کا چہرہ لے سکے۔", "fsOk": "درست!", "fsPrac": "مشق (مدد کے ساتھ)", "fsPrDone": "مشق مکمل۔ اصل ٹیسٹ میں مدد نہیں ملے گی۔", "fsGo": "ٹیسٹ شروع کریں", "fsPass": "ٹیسٹ پاس! اب آپ کی معطلی ہٹائی جا سکتی ہے۔", "fsFail": "پاس نہیں ہوئے۔ معطلی برقرار رہے گی۔ دوبارہ کوشش کریں۔", "fsAgain": "دوبارہ کوشش کریں", "fsHow": "حرکت کا بٹن دبائے رکھیں", "fsSave": "نتیجہ محفوظ ہو رہا ہے...", "fsNext": "اگلا: فیس لاگ ان ٹیسٹ", "fsStep": "مرحلہ", "fsFace": "چہرہ نظر نہیں آ رہا۔ کیمرے کی طرف دیکھیں، صرف ایک چہرہ۔", "fsCal": "سیدھا کیمرے کی طرف عام چہرے کے ساتھ دیکھیں...", "fsLoad": "فیس چیک لوڈ ہو رہا ہے...", "fsStartB": "کیمرے کی اجازت دیں اور مشق شروع کریں", "fsClose": "آپ یہ ونڈو بند کر کے ڈیش بورڈ پر واپس جا سکتے ہیں۔", "fsLoadErr": "فیس چیک لوڈ نہیں ہوا۔ انٹرنیٹ چیک کریں۔"}, "ta": {"fsIntro": "முக உள்நுழைவு சோதனை. ஆப் சொல்வதை மட்டும், சொன்ன பிறகே செய்யுங்கள். வட்டம் நிரம்பும் வரை பொத்தானை அழுத்திப் பிடியுங்கள்.", "fsOffline": "ஆஃப்லைன்", "fsUp": "வரவிருக்கும் அமர்வு", "fsStart": "அமர்வைத் தொடங்கு", "fsTap": "அமர்வைத் தொடங்கு அழுத்தவும்", "fsReady": "கேமராவைப் பார்த்து காத்திருங்கள்...", "fsL": "தலையை இடப்பக்கம் திருப்புங்கள்", "fsR": "தலையை வலப்பக்கம் திருப்புங்கள்", "fsS": "புன்னகை செய்யுங்கள்", "fsB": "கண் சிமிட்டுங்கள்", "bL": "இடம்", "bR": "வலம்", "bS": "புன்னகை", "bB": "சிமிட்டு", "e_early": "ஆப் சொல்வதற்கு முன் அசைந்தீர்கள். இது போலிச் சோதனையாகக் கருதப்படும். அறிவுறுத்தலுக்காகக் காத்திருங்கள்.", "e_wrong": "தவறான அசைவு. அறிவுறுத்தலைப் படியுங்கள்: இடம் என்றால் இடம், வலம் என்றால் வலம்.", "e_slow": "மிகவும் மெதுவாக. 5 வினாடிகளுக்குள் செய்யுங்கள்.", "e_fast": "மிக வேகமாக. வட்டம் நிரம்பும் வரை நிலையைப் பிடியுங்கள்.", "fsOk": "சரி!", "fsPrac": "பயிற்சி (உதவியுடன்)", "fsPrDone": "பயிற்சி முடிந்தது. உண்மையான சோதனையில் உதவி இல்லை.", "fsGo": "சோதனையைத் தொடங்கு", "fsPass": "சோதனையில் தேர்ச்சி! உங்கள் இடைநீக்கம் நீக்கப்படலாம்.", "fsFail": "தேர்ச்சி இல்லை. இடைநீக்கம் தொடரும். மீண்டும் முயலுங்கள்.", "fsAgain": "மீண்டும் முயல்க", "fsHow": "அசைவுக்கான பொத்தானை அழுத்திப் பிடியுங்கள்", "fsSave": "முடிவு சேமிக்கப்படுகிறது...", "fsNext": "அடுத்து: முக உள்நுழைவு சோதனை", "fsStep": "படி", "fsFace": "முகம் தெரியவில்லை. கேமராவைப் பாருங்கள், ஒரே ஒரு முகம்.", "fsCal": "இயல்பான முகத்துடன் நேராக கேமராவைப் பாருங்கள்...", "fsLoad": "முகச் சோதனை ஏற்றப்படுகிறது...", "fsStartB": "கேமராவை அனுமதித்து பயிற்சியைத் தொடங்கு", "fsClose": "இந்த சாளரத்தை மூடி டாஷ்போர்டுக்குத் திரும்பலாம்.", "fsLoadErr": "முகச் சோதனையை ஏற்ற முடியவில்லை. இணையத்தைச் சரிபார்க்கவும்."}};
+const cfg=(()=>{try{return JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch(e){return {}}})();
+const lang=S[cfg.lang]?cfg.lang:'en';const T=k=>(S[lang]&&S[lang][k])||S.en[k]||k;
+const $=id=>document.getElementById(id);
+if(lang==='ar'||lang==='ur')document.documentElement.dir='rtl';
+const LC={en:'en-US',ar:'ar-SA',hi:'hi-IN',ur:'ur-PK',ta:'ta-IN'};
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=LC[lang];speechSynthesis.speak(u);}catch(e){}}
+let lm=null,video=$('v'),stream=null;
+$('msg').textContent=T('fsLoad');
+try{
+  const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  lm=await V.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',numFaces:2,outputFaceBlendshapes:true});
+}catch(e){$('msg').textContent=T('fsLoadErr');throw e;}
+$('msg').textContent=T('fsIntro');
+$('go').textContent=T('fsStartB');$('go').style.display='inline-block';
+let prac=true,steps=[],i=0,phase='idle',want=null,out=[],t0=0,holdAt=0,lostAt=0,base={yaw:0,smile:0.1},cal=[],tmo=[],lastSeen=0,blinkOk=true;
+const mk=n=>{const a=['L','R','S','B'],r=[];let p='';for(let k=0;k<n;k++){let c;do{c=a[Math.floor(Math.random()*4)]}while(c===p);r.push(c);p=c;}return r;};
+const clr=()=>{tmo.forEach(clearTimeout);tmo=[];};
+$('go').onclick=async()=>{
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});}
+  catch(e){$('msg').textContent='Camera blocked. Allow the camera in the address bar and try again.';return;}
+  video.srcObject=stream;await video.play();$('go').style.display='none';$('stage').style.display='block';$('msg').textContent='';
+  phase='cal';cal=[];$('ins').textContent=T('fsCal');$('ins').className='';tmo.push(setTimeout(()=>{if(cal.length){base.yaw=cal.reduce((a,b)=>a+b.yaw,0)/cal.length;base.smile=cal.reduce((a,b)=>a+b.smile,0)/cal.length;}steps=mk(4);i=0;next();},2200));
+  loop();
+};
+function read(res){
+  const n=res.faceLandmarks?res.faceLandmarks.length:0;
+  if(n===0)return{present:false};
+  if(n>1)return{present:false,multi:true};
+  const p=res.faceLandmarks[0],nose=p[1],a=p[234],b=p[454];
+  const yaw=(nose.x-(a.x+b.x)/2)/Math.max(.01,(b.x-a.x));
+  const bs={};(res.faceBlendshapes&&res.faceBlendshapes[0]?res.faceBlendshapes[0].categories:[]).forEach(c=>bs[c.categoryName]=c.score);
+  const smile=((bs.mouthSmileLeft||0)+(bs.mouthSmileRight||0))/2,blink=((bs.eyeBlinkLeft||0)+(bs.eyeBlinkRight||0))/2;
+  return{present:true,yaw,smile,blink};
+}
+function act(f){
+  const y=f.yaw-base.yaw;
+  if(y>0.13)return'L';      /* rider turns to HIS left = nose moves to image right (camera is not mirrored in the data) */
+  if(y<-0.13)return'R';
+  if(f.smile>Math.max(0.45,base.smile+0.3))return'S';
+  return null;
+}
+function loop(){
+  if(!stream)return;
+  const now=performance.now();let f={present:false};
+  try{f=read(lm.detectForVideo(video,now));}catch(e){}
+  const t=Date.now();
+  if(phase==='cal'){if(f.present)cal.push(f);}
+  else if(['wait','ask','hold'].includes(phase)){
+    if(!f.present){ if(!lastSeen)lastSeen=t; if(t-lastSeen>1200){ $('fb').className='bad';$('fb').textContent=f.multi?T('fsFace'):T('fsFace'); restart(); } }
+    else{
+      lastSeen=0;const c=act(f),isBlink=f.blink>0.55;
+      if(phase==='wait'){ if(t-t0>800&&c)fail('early'); }
+      else if(phase==='ask'){
+        if(want==='B'){ if(isBlink)ok(); else if(c)fail('wrong'); }
+        else if(c===want){phase='hold';holdAt=t;$('ov').className='oval hold';}
+        else if(c)fail('wrong');
+      }else if(phase==='hold'){
+        if(want==='B')ok();
+        else if(act(f)!==want){ if(!lostAt)lostAt=t; if(t-lostAt>250)fail('fast'); } else lostAt=0;
+        if(phase==='hold'&&t-holdAt>=1000)ok();
+        $('bi').style.width=Math.min(100,(t-holdAt)/10)+'%';
+      }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+function restart(){ lastSeen=0;clr();phase='wait';next(true); }
+function next(again){
+  clr();if(!again&&i>=steps.length){finish();return;}
+  phase='wait';want=null;lostAt=0;t0=Date.now();$('ov').className='oval';$('bi').style.width='0';$('bar').style.display='block';
+  $('prog').textContent=(prac?T('fsPrac')+' · ':'')+T('fsStep')+' '+(i+1)+' / '+steps.length;
+  $('ins').textContent=T('fsReady');$('ins').className='';$('fb').textContent='';$('fb').className='';
+  tmo.push(setTimeout(ask,1600+Math.random()*2200));
+}
+function ask(){
+  phase='ask';want=steps[i];const tx=T('fs'+want);$('ins').textContent=tx+(prac?' ('+T('b'+want)+')':'');$('ins').className='on';say(tx);t0=Date.now();
+  tmo.push(setTimeout(()=>fail('slow'),prac?9000:6000));
+}
+function ok(){ if(phase==='fb')return;phase='fb';clr();if(!prac)out.push({ok:true});$('fb').className='ok';$('fb').textContent='\u2705 '+T('fsOk');$('ov').className='oval hold';tmo.push(setTimeout(()=>{i++;next();},1000)); }
+function fail(code){ if(phase==='fb')return;phase='fb';clr();if(!prac)out.push({ok:false,e:code});const m=T('e_'+code);$('fb').className='bad';$('fb').textContent='\u274C '+m;$('ov').className='oval bad';say(m);tmo.push(setTimeout(()=>{if(!prac)i++;next();},3800)); }
+async function finish(){
+  clr();
+  if(prac){prac=false;steps=mk(12);i=0;out=[];phase='idle';$('prog').textContent='';$('ins').textContent=T('fsPrDone');$('ins').className='on';$('fb').textContent='';$('fb').className='';$('go').textContent=T('fsGo');$('go').style.display='inline-block';$('go').onclick=()=>{$('go').style.display='none';next();phase='wait';};say(T('fsPrDone'));return;}
+  phase='done';stream.getTracks().forEach(t=>t.stop());stream=null;$('stage').style.display='none';$('bar').style.display='none';$('fb').textContent='';
+  $('msg').textContent=T('fsSave');
+  try{
+    const r=await fetch(cfg.api,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({kind:'facesim',t:cfg.t,outcomes:out})}).then(x=>x.json());
+    if(!r.ok)throw new Error(r.error||'error');
+    const m=r.passed?T('fsPass'):T('fsFail');
+    $('msg').innerHTML='<div style="font-size:60px">'+(r.passed?'\u{1F389}':'\u{1F6AB}')+'</div><h2>'+m+'</h2><p style="font-size:22px"><b>'+T('score')+': '+r.score+' / '+r.total+'</b></p><p>'+T('fsClose')+'</p>'+(r.passed?'':'<button onclick="location.reload()">'+T('fsAgain')+'</button>');
+    say(m);
+  }catch(e){$('msg').textContent='Could not save the result: '+e.message;}
+}
+</script></body></html>
