@@ -29,7 +29,7 @@ try{
 }catch(e){$('msg').textContent=T('fsLoadErr');throw e;}
 $('msg').textContent=T('fsIntro');
 $('go').textContent=T('fsStartB');$('go').style.display='inline-block';
-let prac=true,steps=[],i=0,phase='idle',want=null,out=[],t0=0,holdAt=0,lostAt=0,base={yaw:0,smile:0.1},cal=[],tmo=[],lastSeen=0,blinkOk=true;
+let raw=null,rawSince=0,neutralSince=0,armed=false,prac=true,steps=[],i=0,phase='idle',want=null,out=[],t0=0,holdAt=0,lostAt=0,base={yaw:0,smile:0.1},cal=[],tmo=[],lastSeen=0,blinkOk=true;
 const mk=n=>{const a=['L','R','S','B'],r=[];let p='';for(let k=0;k<n;k++){let c;do{c=a[Math.floor(Math.random()*4)]}while(c===p);r.push(c);p=c;}return r;};
 const clr=()=>{tmo.forEach(clearTimeout);tmo=[];};
 $('go').onclick=async()=>{
@@ -51,9 +51,9 @@ function read(res){
 }
 function act(f){
   const y=f.yaw-base.yaw;
-  if(y>0.13)return'L';      /* rider turns to HIS left = nose moves to image right (camera is not mirrored in the data) */
-  if(y<-0.13)return'R';
-  if(f.smile>Math.max(0.45,base.smile+0.3))return'S';
+  if(y>0.16)return'L';      /* rider turns to HIS left = nose moves to image right (camera is not mirrored in the data) */
+  if(y<-0.16)return'R';
+  if(f.smile>Math.max(0.5,base.smile+0.35))return'S';
   return null;
 }
 function loop(){
@@ -65,8 +65,13 @@ function loop(){
   else if(['wait','ask','hold'].includes(phase)){
     if(!f.present){ if(!lastSeen)lastSeen=t; if(t-lastSeen>1200){ $('fb').className='bad';$('fb').textContent=f.multi?T('fsFace'):T('fsFace'); restart(); } }
     else{
-      lastSeen=0;const c=act(f),isBlink=f.blink>0.55;
-      if(phase==='wait'){ if(t-t0>800&&c)fail('early'); }
+      lastSeen=0;const c0=act(f),isBlink=f.blink>0.55;
+      if(c0!==raw){raw=c0;rawSince=t;}
+      const held=t-rawSince;                 /* how long the same pose has lasted */
+      const c=(c0&&held>=200)?c0:null;       /* ignore flickers shorter than 0.2s */
+      if(c0===null){if(!neutralSince)neutralSince=t;}else neutralSince=0;
+      if(!armed&&c0===null&&t-neutralSince>=600)armed=true;   /* early-check only after the face was back to neutral */
+      if(phase==='wait'){ if(armed&&t-t0>1000&&c0&&held>=400)fail('early'); }
       else if(phase==='ask'){
         if(want==='B'){ if(isBlink)ok(); else if(c)fail('wrong'); }
         else if(c===want){phase='hold';holdAt=t;$('ov').className='oval hold';}
@@ -84,7 +89,7 @@ function loop(){
 function restart(){ lastSeen=0;clr();phase='wait';next(true); }
 function next(again){
   clr();if(!again&&i>=steps.length){finish();return;}
-  phase='wait';want=null;lostAt=0;t0=Date.now();$('ov').className='oval';$('bi').style.width='0';$('bar').style.display='block';
+  phase='wait';want=null;lostAt=0;armed=false;neutralSince=0;t0=Date.now();$('ov').className='oval';$('bi').style.width='0';$('bar').style.display='block';
   $('prog').textContent=(prac?T('fsPrac')+' · ':'')+T('fsStep')+' '+(i+1)+' / '+steps.length;
   $('ins').textContent=T('fsReady');$('ins').className='';$('fb').textContent='';$('fb').className='';
   tmo.push(setTimeout(ask,1600+Math.random()*2200));
