@@ -24,18 +24,18 @@ let lm=null,video=$('v'),stream=null;
 $('msg').textContent=T('fsLoad');
 const BASES=['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14','https://unpkg.com/@mediapipe/tasks-vision@0.10.14','./mp'];
 const MODELS=['https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task','./mp/face_landmarker.task'];
-let lastErr='';
+let lastErr='';const errs=[];
 for(const B of BASES){
   try{
     const V=await import(B+'/vision_bundle.mjs');
     const fs=await V.FilesetResolver.forVisionTasks(B+'/wasm');
     for(const M of MODELS){
-      try{lm=await V.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:M},runningMode:'VIDEO',numFaces:2,outputFaceBlendshapes:true});break;}catch(e){lastErr='model '+M.slice(0,40)+': '+(e.message||e);}
+      try{lm=await V.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:M},runningMode:'VIDEO',numFaces:2,outputFaceBlendshapes:true});break;}catch(e){lastErr='model '+M.slice(0,50)+': '+(e.message||e);errs.push(lastErr);}
     }
     if(lm)break;
-  }catch(e){lastErr=B.slice(0,40)+': '+(e.message||e);}
+  }catch(e){lastErr=B.slice(0,40)+': '+(e.message||e);errs.push(lastErr);}
 }
-if(!lm){$('msg').innerHTML=T('fsLoadErr')+'<br><small>'+lastErr+'</small>';throw new Error(lastErr);}
+if(!lm){$('msg').innerHTML=T('fsLoadErr')+'<br><small>'+errs.join('<br>')+'</small>';throw new Error(lastErr);}
 $('msg').textContent=T('fsIntro');
 $('go').textContent=T('fsStartB');$('go').style.display='inline-block';
 let raw=null,rawSince=0,neutralSince=0,armed=false,prac=true,steps=[],i=0,phase='idle',want=null,out=[],t0=0,holdAt=0,lostAt=0,base={yaw:0,smile:0.1},cal=[],tmo=[],lastSeen=0,blinkOk=true;
