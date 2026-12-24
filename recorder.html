@@ -25,7 +25,7 @@ document.getElementById('go').onclick=function(){
 };
 window.addEventListener('message',function(e){
   if(!e.data||e.data.type!=='finish')return;att=e.data.attemptId;
-  if(mr&&mr.state!=='inactive'){clearTimeout(stopT);mr.stop();stream.getTracks().forEach(function(t){t.stop()});}else if(chunks.length)send();
+  if(mr&&mr.state!=='inactive'){clearTimeout(stopT);mr.stop();stream.getTracks().forEach(function(t){t.stop()});}else if(chunks.length)send();else{document.getElementById('v').style.display='none';st('No video was recorded: the camera was not started in this window. Tell your supervisor.');}
 });
 function send(){
   st('Uploading video...');document.getElementById('v').style.display='none';
@@ -33,7 +33,7 @@ function send(){
   r.onload=function(){
     fetch(cfg.api,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:cfg.t,attemptId:att,name:'quiz-video.'+(blob.type.indexOf('mp4')>=0?'mp4':'webm'),type:blob.type,data:String(r.result).split(',')[1]})})
     .then(function(x){return x.json()}).then(function(j){if(j.ok){st('\u2705 Video saved. You can close this window.');setTimeout(function(){window.close()},2500);}else st('Upload failed: '+j.error);})
-    .catch(function(){st('Upload may have failed. Tell your supervisor.');});
+    .catch(function(e){st('Upload failed ('+(e&&e.message||e)+'). Check that the web app access is set to Anyone.');});
   };r.readAsDataURL(blob);
 }
 </script></body></html>
