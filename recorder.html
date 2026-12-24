@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz recorder</title>
+<style>body{font-family:Arial,sans-serif;background:#F4EDE3;color:#411517;text-align:center;margin:0;padding:18px}
+video{width:100%;max-width:360px;border-radius:14px;background:#000;display:none;margin:10px auto}
+button{background:#FF5900;color:#fff;border:0;border-radius:14px;padding:16px 28px;font-size:20px;font-weight:700;cursor:pointer}
+#st{margin-top:12px;font-size:18px}.rec{color:#e11;font-weight:700}</style></head><body>
+<h2>&#127909; Quiz recording</h2>
+<p id="msg">Tap the button and allow the camera. Then go back to the quiz window. Keep this window open.</p>
+<button id="go">Allow camera &amp; start</button>
+<video id="v" autoplay muted playsinline></video><div id="st"></div>
+<script>
+var cfg={};try{cfg=JSON.parse(decodeURIComponent(location.hash.slice(1)));}catch(e){}
+var mr,chunks=[],stream,stopT,att=null,stopped=false;
+function st(t,c){var e=document.getElementById('st');e.textContent=t;e.className=c||'';}
+document.getElementById('go').onclick=function(){
+  if(!cfg.api||!cfg.t){st('Open this window from the dashboard.');return;}
+  navigator.mediaDevices.getUserMedia({video:{width:480,height:360,frameRate:15,facingMode:'user'},audio:true}).then(function(s){
+    stream=s;var v=document.getElementById('v');v.srcObject=s;v.style.display='block';document.getElementById('go').style.display='none';
+    var mt=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].filter(function(m){return MediaRecorder.isTypeSupported(m)})[0]||'';
+    mr=new MediaRecorder(s,mt?{mimeType:mt,videoBitsPerSecond:250000,audioBitsPerSecond:32000}:{videoBitsPerSecond:250000});
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+    mr.onstop=function(){if(att)send();else stopped=true;};
+    mr.start(2000);stopT=setTimeout(function(){mr.stop();s.getTracks().forEach(function(t){t.stop()});},240000);
+    document.getElementById('msg').textContent='Recording. Go back to the quiz window and answer. Keep this window open.';st('\u25CF REC','rec');
+  }).catch(function(){st('Camera blocked. Allow the camera in the browser address bar and try again.');});
+};
+window.addEventListener('message',function(e){
+  if(!e.data||e.data.type!=='finish')return;att=e.data.attemptId;
+  if(mr&&mr.state!=='inactive'){clearTimeout(stopT);mr.stop();stream.getTracks().forEach(function(t){t.stop()});}else if(chunks.length)send();
+});
+function send(){
+  st('Uploading video...');document.getElementById('v').style.display='none';
+  var blob=new Blob(chunks,{type:chunks[0]?chunks[0].type:'video/webm'}),r=new FileReader();
+  r.onload=function(){
+    fetch(cfg.api,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:cfg.t,attemptId:att,name:'quiz-video.'+(blob.type.indexOf('mp4')>=0?'mp4':'webm'),type:blob.type,data:String(r.result).split(',')[1]})})
+    .then(function(x){return x.json()}).then(function(j){if(j.ok){st('\u2705 Video saved. You can close this window.');setTimeout(function(){window.close()},2500);}else st('Upload failed: '+j.error);})
+    .catch(function(){st('Upload may have failed. Tell your supervisor.');});
+  };r.readAsDataURL(blob);
+}
+</script></body></html>
