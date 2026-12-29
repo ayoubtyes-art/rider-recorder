@@ -155,14 +155,17 @@ async function finish(){
 let sendErr='';
 async function ghSend(code,o){
   const msg=JSON.stringify({t:code,o:o});
-  for(let k=0;k<3;k++){
-    try{ const r=await fetch('https://ntfy.sh/'+NTFY,{method:'POST',body:msg}); if(r.ok)return true; sendErr='HTTP '+r.status; }catch(e){ sendErr=String(e&&e.message||e); }
+  let how='';
+  for(let k=0;k<3&&!how;k++){
+    try{ const r=await fetch('https://ntfy.sh/'+NTFY,{method:'POST',body:msg}); if(r.ok){how='post';break;} sendErr='HTTP '+r.status; }catch(e){ sendErr='post: '+String(e&&e.message||e); }
     await new Promise(z=>setTimeout(z,1200));
   }
-  /* fallback 1: plain GET publish (no CORS needed) */
-  try{ await fetch('https://ntfy.sh/'+NTFY+'/publish?message='+encodeURIComponent(msg),{mode:'no-cors'}); return true; }catch(e){ sendErr+=' / '+String(e&&e.message||e); }
-  /* fallback 2: image beacon */
-  try{ await new Promise(res=>{const im=new Image();im.onload=res;im.onerror=res;im.src='https://ntfy.sh/'+NTFY+'/publish?message='+encodeURIComponent(msg);setTimeout(res,4000);}); return true; }catch(e){}
+  if(!how){ try{ await fetch('https://ntfy.sh/'+NTFY+'/publish?message='+encodeURIComponent(msg),{mode:'no-cors'}); how='get'; }catch(e){ sendErr+=' | get: '+String(e&&e.message||e); } }
+  /* verify: read it back from the mailbox */
+  for(let k=0;k<4;k++){
+    await new Promise(z=>setTimeout(z,1500));
+    try{ const r=await fetch('https://ntfy.sh/'+NTFY+'/json?poll=1&since=5m'); const tx=await r.text(); if(tx.indexOf(code)>=0)return true; sendErr='sent ('+how+') but not found in mailbox'; }catch(e){ sendErr='read-back: '+String(e&&e.message||e); }
+  }
   return false;
 }
 async function sendResult(){
@@ -176,7 +179,7 @@ async function sendResult(){
   $('msg').innerHTML='<div style="font-size:60px">'+(passed?'\u{1F389}':'\u{1F6AB}')+'</div><h2>'+m+'</h2><p style="font-size:22px"><b>'+T('score')+': '+score+' / 12</b></p>'+(!passed&&!locked?'<p>'+(MAX-n)+' '+T('fsLeft')+'</p>':'')+'<div id="sent" style="background:#fff;border-radius:14px;padding:14px;font-size:20px;font-weight:700;margin:10px 0">'+T('fsShow')+'<br><small>'+(cfg.r||'')+' | '+(passed?'PASSED':'FAILED')+' | '+n+'/'+MAX+'</small></div>'+(!passed&&!locked?'<button onclick="location.reload()">'+T('fsAgain')+'</button>':'');
   say(m);
   if(cfg.o&&window.opener){try{window.opener.postMessage({type:'facesim',r:String(cfg.r||''),w:cfg.w,passed:passed,score:score,attempt:n,locked:locked},'*');}catch(e){}}
-  if(cfg.t){const ok=await ghSend(cfg.t,o);$('sent').innerHTML=(ok?'\u2705 ':'\u26A0 ')+(ok?'':'(not sent: '+sendErr+') ')+$('sent').innerHTML;}
+  if(cfg.t){const ok=await ghSend(cfg.t,o);$('sent').innerHTML=(ok?'\u2705 ':'\u26A0 ')+(ok?'':'(not confirmed: '+sendErr+') ')+'[v17] '+$('sent').innerHTML;}
   else if(cfg.s)setTimeout(()=>{try{location.href=wa;}catch(e){}},1500);
 }
 window.__x=1;
