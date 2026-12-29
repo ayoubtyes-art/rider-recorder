@@ -43,9 +43,7 @@ const $=id=>document.getElementById(id);
 if(lang==='ar'||lang==='ur')document.documentElement.dir='rtl';
 const LC={en:'en-US',ar:'ar-SA',hi:'hi-IN',ur:'ur-PK',ta:'ta-IN'};
 function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=LC[lang];speechSynthesis.speak(u);}catch(e){}}
-/* ===== GitHub inbox settings (fill these two lines) ===== */
-const GH_REPO='';      /* e.g. 'ayoubtyes-art/face-inbox' (a PRIVATE repo) */
-const GH_TOKEN='';     /* a token that can ONLY create issues in that one repo */
+const NTFY='tlbface0cq7d5znk2fyaheil47krmdnsf';   /* result mailbox topic (must match Code.gs) */
 const isPhone=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.userAgentData&&navigator.userAgentData.mobile)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900);
 if(!isPhone&&!cfg.o){document.body.innerHTML='<div style="max-width:420px;margin:60px auto;font-size:22px;padding:20px"><div style="font-size:60px">&#128241;</div><h2>This test works only on the rider\'s phone</h2><p>Scan the QR code with the rider\'s phone, or start it from the dashboard.</p><p dir="rtl">يعمل هذا الاختبار على هاتف السائق فقط</p></div>';throw new Error('desktop');}
 let lm=null,video=$('v'),stream=null;
@@ -156,10 +154,7 @@ async function finish(){
 }
 async function ghSend(code,o){
   for(let k=0;k<4;k++){
-    try{
-      const r=await fetch('https://api.github.com/repos/'+GH_REPO+'/issues',{method:'POST',headers:{'Authorization':'Bearer '+GH_TOKEN,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({title:'r',body:JSON.stringify({t:code,o:o})})});
-      if(r.status===201)return true;
-    }catch(e){}
+    try{ const r=await fetch('https://ntfy.sh/'+NTFY,{method:'POST',body:JSON.stringify({t:code,o:o})}); if(r.ok)return true; }catch(e){}
     await new Promise(z=>setTimeout(z,1500));
   }
   return false;
@@ -175,7 +170,7 @@ async function sendResult(){
   $('msg').innerHTML='<div style="font-size:60px">'+(passed?'\u{1F389}':'\u{1F6AB}')+'</div><h2>'+m+'</h2><p style="font-size:22px"><b>'+T('score')+': '+score+' / 12</b></p>'+(!passed&&!locked?'<p>'+(MAX-n)+' '+T('fsLeft')+'</p>':'')+'<div id="sent" style="background:#fff;border-radius:14px;padding:14px;font-size:20px;font-weight:700;margin:10px 0">'+T('fsShow')+'<br><small>'+(cfg.r||'')+' | '+(passed?'PASSED':'FAILED')+' | '+n+'/'+MAX+'</small></div>'+(!passed&&!locked?'<button onclick="location.reload()">'+T('fsAgain')+'</button>':'');
   say(m);
   if(cfg.o&&window.opener){try{window.opener.postMessage({type:'facesim',r:String(cfg.r||''),w:cfg.w,passed:passed,score:score,attempt:n,locked:locked},'*');}catch(e){}}
-  if(cfg.t&&GH_REPO&&GH_TOKEN){const ok=await ghSend(cfg.t,o);$('sent').innerHTML=(ok?'\u2705 ':'\u26A0 ')+(ok?'':'(not sent) ')+$('sent').innerHTML;}
+  if(cfg.t){const ok=await ghSend(cfg.t,o);$('sent').innerHTML=(ok?'\u2705 ':'\u26A0 ')+(ok?'':'(not sent) ')+$('sent').innerHTML;}
   else if(cfg.s)setTimeout(()=>{try{location.href=wa;}catch(e){}},1500);
 }
 window.__x=1;
